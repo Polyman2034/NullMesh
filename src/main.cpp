@@ -2,6 +2,7 @@
 #include <iostream>
 #include <cstring>
 #include <string>
+#include <csignal>
 
 #ifdef _WIN32
     #include <winsock2.h>
@@ -25,6 +26,7 @@
 #else
     #include <sys/types.h>
     #include <sys/socket.h>
+    #include <sys/select.h>
     #include <netinet/in.h>
     #include <unistd.h>
     #include <cerrno>
@@ -45,6 +47,52 @@
     }
 
 #endif
+
+// Controls whether the server should continue running.
+volatile std::sig_atomic_t serverRunning = 1;
+
+// Handles Ctrl + C.
+void handleShutdown(int signal)
+{
+    (void)signal;
+    serverRunning = 0;
+}
+
+// Wait until a socket becomes readable or the timeout expires.
+// Returns:
+//  1 = socket is ready
+//  0 = timeout
+// -1 = error
+int waitForReadable(Socket socket, int timeoutSeconds)
+{
+    fd_set readSet;
+    FD_ZERO(&readSet);
+    FD_SET(socket, &readSet);
+
+    timeval timeout{};
+    timeout.tv_sec = timeoutSeconds;
+    timeout.tv_usec = 0;
+
+#ifdef _WIN32
+    int result = select(
+        0,
+        &readSet,
+        nullptr,
+        nullptr,
+        &timeout
+    );
+#else
+    int result = select(
+        socket + 1,
+        &readSet,
+        nullptr,
+        nullptr,
+        &timeout
+    );
+#endif
+
+    return result;
+}
 
 // Send all bytes, even if send() transmits only part of the data.
 bool sendAll(Socket socket, const char* data, size_t length)
@@ -92,7 +140,10 @@ bool sendAll(Socket socket, const char* data, size_t length)
 
 int main()
 {
-    // Step 1: Initialize Winsock on Windows
+    // Step 1: Register Ctrl + C handler.
+    std::signal(SIGINT, handleShutdown);
+
+    // Step 2: Initialize Winsock on Windows.
 #ifdef _WIN32
     WSADATA wsaData;
 
@@ -108,7 +159,7 @@ int main()
     std::cout << "Winsock initialized successfully!\n";
 #endif
 
-    // Step 2: Create TCP socket
+    // Step 3: Create TCP socket.
     Socket serverSocket = socket(
         AF_INET,
         SOCK_STREAM,
@@ -128,14 +179,14 @@ int main()
 
     std::cout << "TCP socket created successfully!\n";
 
-    // Step 3: Configure server address
+    // Step 4: Configure server address.
     sockaddr_in serverAddress{};
 
     serverAddress.sin_family = AF_INET;
     serverAddress.sin_port = htons(8080);
     serverAddress.sin_addr.s_addr = INADDR_ANY;
 
-    // Step 4: Bind socket to port 8080
+    // Step 5: Bind socket to port 8080.
     if (bind(
             serverSocket,
             (sockaddr*)&serverAddress,
@@ -155,7 +206,7 @@ int main()
 
     std::cout << "Socket bound to port 8080!\n";
 
-    // Step 5: Start listening for connections
+    // Step 6: Start listening for connections.
     if (listen(serverSocket, SOMAXCONN) == SOCKET_ERROR_VALUE)
     {
         std::cout << "Listen failed: "
@@ -171,9 +222,33 @@ int main()
 
     std::cout << "Server is listening on port 8080!\n";
 
-    // Step 6: Continuously accept clients
-    while (true)
+    // Step 7: Continuously accept clients.
+    while (serverRunning)
     {
+        // Wait for a connection, checking shutdown every second.
+        int ready = waitForReadable(serverSocket, 1);
+
+        if (!serverRunning)
+            break;
+
+        if (ready == 0)
+            continue;
+
+        if (ready == SOCKET_ERROR_VALUE)
+        {
+#ifdef _WIN32
+            if (getSocketError() == WSAEINTR)
+                continue;
+#else
+            if (errno == EINTR)
+                continue;
+#endif
+
+            std::cout << "Select failed: "
+                      << getSocketError() << '\n';
+            break;
+        }
+
         sockaddr_in clientAddress{};
 
 #ifdef _WIN32
@@ -190,6 +265,9 @@ int main()
 
         if (clientSocket == INVALID_SOCKET_VALUE)
         {
+            if (!serverRunning)
+                break;
+
             std::cout << "Accept failed: "
                       << getSocketError() << '\n';
             continue;
@@ -197,13 +275,38 @@ int main()
 
         std::cout << "\nClient connected successfully!\n";
 
-        // Step 7: Handle multiple messages from this client
+        // Step 8: Handle multiple messages from this client.
         char buffer[1024];
-
         std::string pendingData;
 
-        while (true)
+        bool closeClient = false;
+
+        while (serverRunning && !closeClient)
         {
+            // Wait for incoming data, checking shutdown every second.
+            int clientReady = waitForReadable(clientSocket, 1);
+
+            if (!serverRunning)
+                break;
+
+            if (clientReady == 0)
+                continue;
+
+            if (clientReady == SOCKET_ERROR_VALUE)
+            {
+#ifdef _WIN32
+                if (getSocketError() == WSAEINTR)
+                    continue;
+#else
+                if (errno == EINTR)
+                    continue;
+#endif
+
+                std::cout << "Socket wait failed: "
+                          << getSocketError() << '\n';
+                break;
+            }
+
             auto bytesReceived = recv(
                 clientSocket,
                 buffer,
@@ -211,14 +314,14 @@ int main()
                 0
             );
 
-            // Client disconnected gracefully
+            // Client disconnected gracefully.
             if (bytesReceived == 0)
             {
                 std::cout << "Client disconnected gracefully.\n";
                 break;
             }
 
-            // Receive error
+            // Receive error.
             if (bytesReceived == SOCKET_ERROR_VALUE)
             {
 #ifdef _WIN32
@@ -234,21 +337,23 @@ int main()
                 break;
             }
 
-            // Accumulate received TCP data
+            // Accumulate received TCP data.
             pendingData.append(
                 buffer,
                 static_cast<size_t>(bytesReceived)
             );
 
-            // Step 8: Extract complete newline-delimited messages
+            // Step 9: Extract complete newline-delimited messages.
             size_t newlinePosition;
+            bool messageTooLarge = false;
 
             while ((newlinePosition = pendingData.find('\n'))
                    != std::string::npos)
             {
                 if (newlinePosition > 4096)
                 {
-                    std::cout << "Message too large.\n";
+                    std::cout << "Message too large. Closing client.\n";
+                    messageTooLarge = true;
                     break;
                 }
 
@@ -257,7 +362,7 @@ int main()
 
                 pendingData.erase(0, newlinePosition + 1);
 
-                // Remove carriage return for CRLF messages
+                // Remove carriage return for CRLF messages.
                 if (!message.empty() && message.back() == '\r')
                 {
                     message.pop_back();
@@ -266,7 +371,7 @@ int main()
                 std::cout << "Client says: "
                           << message << '\n';
 
-                // Step 9: Send response
+                // Step 10: Send response.
                 const char* response =
                     "Message received by NullMesh!\n";
 
@@ -279,32 +384,45 @@ int main()
                     std::cout << "Send failed: "
                               << getSocketError() << '\n';
 
+                    closeClient = true;
                     break;
                 }
 
                 std::cout << "Response sent successfully!\n";
             }
 
-            // Step 10: Prevent unlimited incomplete message growth
+            // Close client if a complete message exceeds the limit.
+            if (messageTooLarge)
+            {
+                closeClient = true;
+                break;
+            }
+
+            // Step 11: Prevent unlimited incomplete message growth.
             if (pendingData.size() > 4096)
             {
                 std::cout << "Message too large. Closing client.\n";
+                closeClient = true;
                 break;
             }
         }
 
-        // Step 11: Close client and return to accept()
+        // Step 12: Close client and return to accept().
         closeSocket(clientSocket);
 
         std::cout << "Client connection closed.\n";
     }
 
-    // The infinite server loop currently keeps this point unreachable.
+    // Step 13: Graceful server shutdown.
+    std::cout << "\nShutting down NullMesh...\n";
+
     closeSocket(serverSocket);
 
 #ifdef _WIN32
     WSACleanup();
 #endif
+
+    std::cout << "NullMesh stopped successfully.\n";
 
     return 0;
 }
