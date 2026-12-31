@@ -1025,3 +1025,379 @@ These are important distinctions when describing the current implementation. TCP
 | `close()` | Closes a Linux file descriptor, including a socket. |
 | `WSAStartup()` | Initializes Winsock on Windows. |
 | `WSACleanup()` | Cleans up Winsock on Windows. |
+# Part 10: HTTP Fundamentals and Implementation
+
+## 1. What is HTTP?
+
+HTTP stands for Hypertext Transfer Protocol.
+
+It is an application-layer protocol that defines how clients and servers exchange requests and responses.
+
+**Example:**
+
+When a browser opens a webpage:
+
+1. The browser sends an HTTP request.
+2. The server receives the request.
+3. The server processes it.
+4. The server sends an HTTP response.
+5. The browser displays the result.
+
+**Simple meaning:** HTTP defines how a client asks a server for something and how the server responds.
+
+## 2. Why Do We Need HTTP?
+
+TCP allows two programs to exchange bytes, but it does not define what those bytes mean.
+
+Imagine a client sends:
+
+```text
+GET /hello
+```
+
+TCP only transfers these bytes.
+
+The application needs a protocol to understand that the client wants the `/hello` resource.
+
+HTTP provides this structure.
+
+## 3. TCP vs HTTP
+
+| TCP | HTTP |
+|---|---|
+| Transport-layer protocol. | Application-layer protocol. |
+| Transfers bytes. | Defines requests and responses. |
+| Provides reliable, ordered delivery. | Defines methods, headers and status codes. |
+| Does not understand GET or POST. | Understands methods such as GET and POST. |
+
+**Remember:** TCP carries the data. HTTP explains what the data represents.
+
+## 4. HTTP Request
+
+An HTTP request is a message sent by a client to a server.
+
+It generally contains:
+
+- Request line.
+- Headers.
+- Blank line.
+- Optional body.
+
+Example:
+
+```http
+GET /hello HTTP/1.1
+Host: localhost:8080
+Connection: close
+```
+
+### Request Line
+
+```text
+GET /hello HTTP/1.1
+```
+
+It contains three important parts:
+
+- **Method:** What action is requested?
+- **Path:** Which resource is requested?
+- **Version:** Which HTTP version is being used?
+
+## 5. HTTP Methods
+
+An HTTP method describes the action requested by the client.
+
+### GET
+
+GET is used to retrieve a resource.
+
+Example:
+
+```http
+GET /hello HTTP/1.1
+Host: localhost:8080
+```
+
+### POST
+
+POST is commonly used to submit data to a server.
+
+Example:
+
+```http
+POST /echo HTTP/1.1
+Host: localhost:8080
+Content-Type: text/plain
+Content-Length: 14
+
+Hello NullMesh!
+```
+
+**Remember:**
+
+- GET: Retrieve something.
+- POST: Submit something.
+
+## 6. HTTP Headers
+
+Headers provide additional information about a request or response.
+
+Example:
+
+```http
+Host: localhost:8080
+Content-Type: text/plain
+Content-Length: 14
+```
+
+| Header | Purpose |
+|---|---|
+| Host | Identifies the requested host. |
+| Content-Type | Describes the content format. |
+| Content-Length | Specifies the body size in bytes. |
+| Connection | Provides connection-related information. |
+
+Header names are case-insensitive.
+
+## 7. HTTP Request Body
+
+The request body contains data submitted by the client.
+
+Example:
+
+```http
+POST /echo HTTP/1.1
+Host: localhost:8080
+Content-Length: 5
+
+Hello
+```
+
+The body is:
+
+```text
+Hello
+```
+
+The body is optional. GET requests commonly do not need one.
+
+## 8. Content-Length
+
+Content-Length tells the server how many bytes are present in the request body.
+
+Example:
+
+```http
+Content-Length: 5
+```
+
+This means the body contains five bytes.
+
+The server uses this value to know when it has received the complete body.
+
+**Important:** Content-Length measures bytes, not necessarily the number of visible characters.
+
+## 9. HTTP Response
+
+An HTTP response is a message sent by the server to the client.
+
+It generally contains:
+
+- Status line.
+- Response headers.
+- Blank line.
+- Optional body.
+
+Example:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: text/plain
+Content-Length: 17
+Connection: close
+
+Hello from NullMesh!
+```
+
+## 10. HTTP Status Codes
+
+Status codes describe the result of a request.
+
+| Code | Meaning |
+|---|---|
+| 200 | OK |
+| 201 | Created |
+| 400 | Bad Request |
+| 404 | Not Found |
+| 405 | Method Not Allowed |
+| 413 | Content Too Large |
+| 431 | Request Header Fields Too Large |
+| 500 | Internal Server Error |
+| 501 | Not Implemented |
+| 505 | HTTP Version Not Supported |
+
+**Simple meaning:** The status code tells the client what happened when the server processed its request.
+
+## 11. HTTP Request Parsing
+
+### What problem does parsing solve?
+
+TCP provides a continuous stream of bytes.
+
+The server needs to identify the method, path, HTTP version, headers and body.
+
+Parsing converts the received HTTP message into structured information that the application can use.
+
+Example:
+
+```text
+POST /echo HTTP/1.1
+```
+
+Becomes:
+
+```text
+Method: POST
+Path: /echo
+Version: HTTP/1.1
+```
+
+## 12. Why Can One HTTP Request Arrive in Multiple recv() Calls?
+
+TCP is a byte-stream protocol.
+
+It does not guarantee that one send operation corresponds to one receive operation.
+
+For example, the client may send:
+
+```text
+POST /echo HTTP/1.1
+Host: localhost:8080
+Content-Length: 5
+
+Hello
+```
+
+The server might receive this data in several pieces.
+
+Therefore, the server must collect incoming bytes until it has received the complete request.
+
+**Remember:** Never assume that one `recv()` call contains the complete HTTP request.
+
+## 13. HTTP Header Separation
+
+HTTP/1.x uses `\r\n` to separate lines.
+
+The sequence:
+
+```text
+\r\n\r\n
+```
+
+marks the end of the request headers.
+
+After finding this sequence, the server can identify where the request body begins.
+
+## 14. Request Parsing Process
+
+A simplified HTTP request parsing process:
+
+```text
+Receive TCP Bytes
+       |
+       v
+Find Header Terminator
+       |
+       v
+Parse Request Line
+       |
+       v
+Parse Headers
+       |
+       v
+Read Content-Length
+       |
+       v
+Receive Complete Body
+       |
+       v
+Create Structured Request
+```
+
+The structured request can then be passed to the request handler.
+
+## 15. HTTP Routing
+
+Routing means deciding which application operation should handle a request.
+
+Example:
+
+| Method | Path | Action |
+|---|---|---|
+| GET | `/` | Return homepage. |
+| GET | `/hello` | Return hello message. |
+| POST | `/echo` | Return submitted body. |
+| POST | `/submit` | Accept submitted data. |
+
+An unknown path should return `404 Not Found`.
+
+## 16. HTTP Error Handling
+
+An HTTP server must handle invalid requests.
+
+Examples:
+
+- Invalid request line.
+- Missing required headers.
+- Unsupported HTTP version.
+- Unsupported method.
+- Oversized request headers.
+- Oversized request body.
+
+The server should return an appropriate HTTP status code when possible.
+
+## 17. Current NullMesh HTTP Implementation
+
+NullMesh currently implements:
+
+- HTTP/1.0 and HTTP/1.1 request parsing.
+- GET and POST.
+- Request-line parsing.
+- Header parsing.
+- Content-Length body handling.
+- HTTP response generation.
+- HTTP status codes.
+- Basic malformed-request handling.
+- Request-size limits.
+- Multiple sequential client connections.
+
+## 18. Current HTTP Limitations
+
+The current implementation does not support:
+
+- Chunked transfer encoding.
+- Multiple HTTP requests on one connection.
+- Persistent HTTP keep-alive connections.
+- Concurrent client handling.
+- HTTPS/TLS.
+
+These features can be explored in future development stages.
+
+---
+
+# Part 11: HTTP Server Development Concepts
+
+This section will grow as NullMesh develops.
+
+Future learning topics:
+
+- HTTP connection persistence.
+- HTTP message framing.
+- Chunked transfer encoding.
+- HTTP security considerations.
+- Concurrent client handling.
+- Multithreading.
+- Non-blocking sockets.
+- Event-driven server architecture.
+- Performance measurement.
+- Load and stress testing.
