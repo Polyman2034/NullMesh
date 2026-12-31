@@ -1168,147 +1168,52 @@ These are planned features, not part of the current implementation.
 
 # Part 9: Important Definitions
 
-  -----------------------------------------------------------------------
-  Term                                Simple Definition
-  ----------------------------------- -----------------------------------
-  Server                              A program that provides a service
-                                      to other programs.
-
-  Client                              A program that requests a service
-                                      from a server.
-
-  Network                             Connected devices that can
-                                      communicate with each other.
-
-  IP Address                          An address used to identify a
-                                      network interface.
-
-  Port                                A number used to identify a
-                                      communication endpoint.
-
-  Socket                              A communication endpoint provided
-                                      by the operating system.
-
-  TCP                                 A protocol that provides reliable
-                                      and ordered data communication.
-
-  TCP Connection                      An established communication
-                                      relationship between two TCP
-                                      endpoints.
-
-  Winsock                             The Windows interface for socket
-                                      programming.
-
-  POSIX Sockets                       The socket programming interface
-                                      used on Linux and other Unix-like
-                                      systems.
-
-  SOCKET                              The Windows data type used to
-                                      identify a socket.
-
-  File Descriptor                     A number used by Unix-like systems
-                                      to identify an open resource.
-
-  Byte Stream                         A continuous flow of bytes.
-
-  Listening Socket                    A socket that waits for incoming
-                                      client connections.
-
-  Connected Socket                    A socket used to communicate with a
-                                      connected client.
-
-  Three-Way Handshake                 The three-step process TCP uses to
-                                      establish a connection.
-
-  Backlog                             The requested queue size for
-                                      incoming connections waiting to be
-                                      accepted.
-
-  Loopback Address                    An IP address used to communicate
-                                      with the same computer.
-
-  Blocking Operation                  An operation that waits until it
-                                      can make progress, completes, or
-                                      fails.
-
-  Network Byte Order                  The standard byte order used for
-                                      values transmitted over a network.
-
-  `htons()`                           Converts a 16-bit value from host
-                                      byte order to network byte order.
-
-  `bind()`                            Assigns a local address and port to
-                                      a socket.
-
-  `listen()`                          Prepares a socket to receive
-                                      incoming connection requests.
-
-  `accept()`                          Accepts an incoming connection and
-                                      returns a new connected socket.
-
-  `recv()`                            Receives data from a connected
-                                      socket.
-
-  `send()`                            Sends data through a connected
-                                      socket.
-
-  `closesocket()`                     Closes a Windows socket.
-
-  `close()`                           Closes a Linux file descriptor,
-                                      including a socket.
-
-  `WSAStartup()`                      Initializes Winsock on Windows.
-
-  `WSACleanup()`                      Cleans up Winsock on Windows.
-
-  HTTP                                An application-layer protocol that
-                                      defines requests and responses.
-
-  HTTP Request                        A message sent by a client to ask a
-                                      server to perform an operation or
-                                      return a resource.
-
-  HTTP Response                       A message sent by a server
-                                      containing the result of a request.
-
-  HTTP Method                         The action requested by a client,
-                                      such as GET or POST.
-
-  HTTP Header                         A field that provides additional
-                                      information about a request or
-                                      response.
-
-  HTTP Status Code                    A numeric code describing the
-                                      result of an HTTP request.
-
-  Request Body                        The optional data carried after the
-                                      HTTP request headers.
-
-  Content-Length                      An HTTP header that specifies the
-                                      message body length in bytes.
-
-  Request Parsing                     The process of interpreting
-                                      received bytes as structured HTTP
-                                      request information.
-
-  Routing                             Selecting the application handler
-                                      based on the request method and
-                                      path.
-
-  Sequential Client Handling          Processing one client at a time
-                                      before accepting or handling the
-                                      next.
-
-  Concurrent Client Handling          Making progress on multiple client
-                                      connections at the same time.
-
-  Chunked Transfer Encoding           An HTTP/1.1 message-body framing
-                                      method that sends a body in chunks.
-
-  TLS                                 Transport Layer Security, used to
-                                      protect network communication;
-                                      commonly used with HTTPS.
-  -----------------------------------------------------------------------
+| Term | Simple Definition |
+|---|---|
+| Server | A program that provides a service to other programs. |
+| Client | A program that requests a service from a server. |
+| Network | Connected devices that can communicate with each other. |
+| IP Address | An address used to identify a network interface. |
+| Port | A number used to identify a communication endpoint. |
+| Socket | A communication endpoint provided by the operating system. |
+| TCP | A protocol that provides reliable and ordered data communication. |
+| TCP Connection | An established communication relationship between two TCP endpoints. |
+| Winsock | The Windows interface for socket programming. |
+| POSIX Sockets | The socket programming interface used on Linux and other Unix-like systems. |
+| SOCKET | The Windows data type used to identify a socket. |
+| File Descriptor | A number used by Unix-like systems to identify an open resource. |
+| Byte Stream | A continuous flow of bytes. |
+| Listening Socket | A socket that waits for incoming client connections. |
+| Connected Socket | A socket used to communicate with a connected client. |
+| Three-Way Handshake | The three-step process TCP uses to establish a connection. |
+| Backlog | The requested queue size for incoming connections waiting to be accepted. |
+| Loopback Address | An IP address used to communicate with the same computer. |
+| Blocking Operation | An operation that waits until it can make progress, completes, or fails. |
+| Network Byte Order | The standard byte order used for values transmitted over a network. |
+| `htons()` | Converts a 16-bit value from host byte order to network byte order. |
+| `bind()` | Assigns a local address and port to a socket. |
+| `listen()` | Prepares a socket to receive incoming connection requests. |
+| `accept()` | Accepts an incoming connection and returns a new connected socket. |
+| `recv()` | Receives data from a connected socket. |
+| `send()` | Sends data through a connected socket. |
+| `closesocket()` | Closes a Windows socket. |
+| `close()` | Closes a Linux file descriptor, including a socket. |
+| `WSAStartup()` | Initializes Winsock on Windows. |
+| `WSACleanup()` | Cleans up Winsock on Windows. |
+| HTTP | An application-layer protocol that defines requests and responses. |
+| HTTP Request | A message sent by a client to ask a server to perform an operation or return a resource. |
+| HTTP Response | A message sent by a server containing the result of a request. |
+| HTTP Method | The action requested by a client, such as GET or POST. |
+| HTTP Header | A field that provides additional information about a request or response. |
+| HTTP Status Code | A numeric code describing the result of an HTTP request. |
+| Request Body | The optional data carried after the HTTP request headers. |
+| Content-Length | An HTTP header that specifies the message body length in bytes. |
+| Request Parsing | The process of interpreting received bytes as structured HTTP request information. |
+| Routing | Selecting the application handler based on the request method and path. |
+| Sequential Client Handling | Processing one client at a time before accepting or handling the next. |
+| Concurrent Client Handling | Making progress on multiple client connections at the same time. |
+| Chunked Transfer Encoding | An HTTP/1.1 message-body framing method that sends a body in chunks. |
+| TLS | Transport Layer Security, used to protect network communication; commonly used with HTTPS. |
 
 # Part 10: HTTP Fundamentals and Implementation
 
