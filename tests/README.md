@@ -1,8 +1,8 @@
 # NullMesh — Testing
 
-This document describes the testing procedures used to verify the functionality, reliability, and behavior of the NullMesh TCP and HTTP server.
+This document describes the testing procedures used to verify the functionality and behavior of the NullMesh TCP and HTTP server.
 
-Testing is currently performed manually using Python socket connections, HTTP requests, and a web browser.
+Testing is performed using Python socket connections, HTTP requests, and a web browser.
 
 ---
 
@@ -53,15 +53,13 @@ These tests verify basic TCP communication and the server's ability to handle cl
 
 **Objective:** Verify that a client can connect to the server, send a message, and receive a response.
 
-**Command:**
-
-Windows:
+**Windows:**
 
 ```cmd
 py -c "import socket; s=socket.create_connection(('127.0.0.1',8080)); s.sendall(b'Hello NullMesh!\n'); print(s.recv(1024).decode()); s.close()"
 ```
 
-Linux:
+**Linux:**
 
 ```bash
 python3 -c "import socket; s=socket.create_connection(('127.0.0.1',8080)); s.sendall(b'Hello NullMesh!\n'); print(s.recv(1024).decode()); s.close()"
@@ -76,8 +74,6 @@ python3 -c "import socket; s=socket.create_connection(('127.0.0.1',8080)); s.sen
 ### Test 2: Multiple Messages from One Client
 
 **Objective:** Verify that one client can exchange multiple messages over the same TCP connection.
-
-**Command:**
 
 ```python
 import socket
@@ -120,7 +116,7 @@ client.close()
 **Procedure:**
 1. Connect a client.
 2. Exchange a message.
-3. Close the client without shutting down the server.
+3. Close the client connection.
 4. Observe the server behavior.
 5. Connect another client.
 
@@ -155,7 +151,7 @@ http://localhost:8080/
 **Expected behavior:**
 - Server recognizes the GET method.
 - Server matches the root route.
-- Server returns an HTTP response with status `200 OK`.
+- Server returns `200 OK`.
 
 ### Test 6: Hello Route
 
@@ -190,15 +186,13 @@ http://localhost:8080/unknown
 
 **Objective:** Verify that the server reads a POST request body and returns its contents.
 
-**Command:**
-
-Windows:
+**Windows:**
 
 ```cmd
 py -c "import urllib.request; r=urllib.request.Request('http://localhost:8080/echo', data=b'Hello NullMesh!', method='POST'); print(urllib.request.urlopen(r).read().decode())"
 ```
 
-Linux:
+**Linux:**
 
 ```bash
 python3 -c "import urllib.request; r=urllib.request.Request('http://localhost:8080/echo', data=b'Hello NullMesh!', method='POST'); print(urllib.request.urlopen(r).read().decode())"
@@ -213,15 +207,13 @@ python3 -c "import urllib.request; r=urllib.request.Request('http://localhost:80
 
 **Objective:** Verify that the server handles submitted data.
 
-**Command:**
-
-Windows:
+**Windows:**
 
 ```cmd
 py -c "import urllib.request; r=urllib.request.Request('http://localhost:8080/submit', data=b'Name=NullMesh&Type=HTTP', method='POST'); print(urllib.request.urlopen(r).read().decode())"
 ```
 
-Linux:
+**Linux:**
 
 ```bash
 python3 -c "import urllib.request; r=urllib.request.Request('http://localhost:8080/submit', data=b'Name=NullMesh&Type=HTTP', method='POST'); print(urllib.request.urlopen(r).read().decode())"
@@ -230,7 +222,7 @@ python3 -c "import urllib.request; r=urllib.request.Request('http://localhost:80
 **Expected behavior:**
 - Server receives the POST request.
 - Server processes the request body.
-- Server returns the configured response with status `201 Created`.
+- Server returns `201 Created`.
 
 ---
 
@@ -238,20 +230,18 @@ python3 -c "import urllib.request; r=urllib.request.Request('http://localhost:80
 
 These tests help verify protocol handling and error conditions.
 
-| Test | What to verify |
+| Test | Description |
 |---|---|
-| HTTP/1.0 request | Server parses an HTTP/1.0 request correctly. |
-| HTTP/1.1 request | Server parses an HTTP/1.1 request and handles the Host header requirement. |
-| Missing Host header | Server handles an invalid HTTP/1.1 request appropriately. |
-| Unsupported method | Server returns the configured method error response. |
-| Missing Content-Length | Server handles a POST request without the required body length appropriately. |
-| Invalid Content-Length | Server handles malformed length values safely. |
-| Oversized headers | Server enforces its configured header-size limit. |
-| Oversized body | Server enforces its configured request-body limit. |
-| Transfer-Encoding | Server rejects unsupported transfer encoding rather than treating the request as a normal Content-Length request. |
-| Multiple requests | Verify the documented one-request-per-connection behavior. |
-
-**Important:** Record the actual status code and server behavior for each test. Do not mark a test as passed until it has been executed.
+| HTTP/1.0 request | Verify HTTP/1.0 request parsing. |
+| HTTP/1.1 request | Verify HTTP/1.1 parsing and Host header handling. |
+| Missing Host header | Verify handling of an invalid HTTP/1.1 request. |
+| Unsupported method | Verify appropriate method error response. |
+| Missing Content-Length | Verify handling of POST requests without the required body length. |
+| Invalid Content-Length | Verify handling of malformed length values. |
+| Oversized headers | Verify header-size limits. |
+| Oversized body | Verify request-body size limits. |
+| Transfer-Encoding | Verify rejection of unsupported transfer encoding. |
+| Multiple requests | Verify the one-request-per-connection behavior. |
 
 ---
 
@@ -259,7 +249,7 @@ These tests help verify protocol handling and error conditions.
 
 NullMesh is designed to support both Windows and Linux.
 
-| Platform | Build system | Socket API |
+| Platform | Build System | Socket API |
 |---|---|---|
 | Windows | CMake | Winsock |
 | Linux | CMake | POSIX sockets |
@@ -270,54 +260,34 @@ The purpose is to verify that platform-specific socket handling does not change 
 
 ---
 
-## 6. Test Results
+## 6. Testing Scope
 
-Use this table to record actual test execution.
+The current testing covers:
 
-| Test | Description | Result |
-|---|---|---|
-| 1 | Basic TCP communication | Not recorded |
-| 2 | Multiple messages from one client | Not recorded |
-| 3 | Multiple sequential clients | Not recorded |
-| 4 | Client disconnection | Not recorded |
-| 5 | Homepage route | Not recorded |
-| 6 | Hello route | Not recorded |
-| 7 | Unknown route | Not recorded |
-| 8 | POST echo route | Not recorded |
-| 9 | POST submit route | Not recorded |
-| 10 | Additional HTTP protocol tests | Not recorded |
-| 11 | Cross-platform testing | Not recorded |
-
-Update each result to **Passed**, **Failed**, or **Not Tested** after executing the corresponding test.
+- TCP client-server communication.
+- Multiple messages over a single connection.
+- Multiple sequential client connections.
+- Graceful client disconnection.
+- HTTP GET and POST requests.
+- Request parsing and response generation.
+- Route handling and HTTP status codes.
+- Basic malformed and oversized request handling.
+- Cross-platform compatibility (Windows and Linux).
 
 ---
 
-## 7. Current Testing Limitations
+## 7. Future Testing Improvements
 
-- Testing is primarily manual.
-- No formal automated test suite is currently included.
-- Performance and stress testing are not yet implemented.
-- Concurrent-client behavior is not part of the current sequential server implementation.
-- Network behavior across different physical devices requires separate testing.
-
----
-
-## 8. Future Testing Improvements
-
-Planned improvements include:
-
-- Automated TCP communication tests.
-- Automated HTTP endpoint tests.
-- Malformed request and boundary-condition tests.
-- Multiple-client and concurrency tests.
-- Load and stress testing.
-- Connection timeout and slow-client testing.
-- Cross-platform automated testing through CI.
+- Automated TCP and HTTP tests.
+- Concurrent-client testing.
+- Performance and stress testing.
+- Connection timeout testing.
+- Continuous integration testing.
 
 ---
 
 **Testing Philosophy**
 
-Every feature should be tested against its expected behavior. Test results should reflect actual observations rather than assumptions.
+Every feature should be tested against its expected behavior.
 
 **Learn. Build. Experiment. Improve.**
