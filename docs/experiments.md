@@ -505,6 +505,369 @@ The server successfully created a TCP socket, bound to port 8080, listened for a
 
 ![NullMesh TCP Server Test](screenshots/stage-1-server-test.png)
 
+# Stage 2 — HTTP Server Experiments
+
+The following experiments document the development and testing of the HTTP server built on top of the TCP server.
+
+These experiments focus on HTTP requests, request parsing, response generation and client-server communication.
+
+---
+
+# Experiment 11: Accessing the HTTP Server Through a Browser
+
+## Objective
+
+Understand how a browser communicates with an HTTP server.
+
+## Tools
+
+- NullMesh HTTP server.
+- Web browser.
+- Localhost.
+
+## Procedure
+
+1. Start the NullMesh server.
+2. Open a browser.
+3. Visit `http://localhost:8080/`.
+4. Observe the webpage returned by the server.
+5. Visit `http://localhost:8080/hello`.
+
+## Expected Behavior
+
+- The browser establishes a TCP connection.
+- The browser sends an HTTP GET request.
+- NullMesh receives and parses the request.
+- The server generates an HTTP response.
+- The browser displays the returned content.
+
+## Actual Observations
+
+**Status: Pending local verification.**
+
+Record the browser output and server logs after testing.
+
+## Conclusion
+
+This experiment demonstrates how a browser communicates with a server using HTTP over TCP.
+
+---
+
+# Experiment 12: HTTP GET Request
+
+## Objective
+
+Understand how the GET method retrieves resources from a server.
+
+## Test Endpoint
+
+```text
+GET /hello
+```
+
+## Procedure
+
+1. Start the server.
+2. Open `http://localhost:8080/hello`.
+3. Observe the response.
+4. Check the server logs.
+
+## Expected Behavior
+
+The server should:
+
+- Identify the GET method.
+- Extract the `/hello` path.
+- Find the matching route.
+- Generate a `200 OK` response.
+- Return the hello message.
+
+## Actual Observations
+
+**Status: Pending local verification.**
+
+## Conclusion
+
+This experiment demonstrates HTTP GET request handling and route processing.
+
+---
+
+# Experiment 13: HTTP POST Request
+
+## Objective
+
+Understand how a client submits data to an HTTP server.
+
+## Test Endpoint
+
+```text
+POST /echo
+```
+
+## Test Command
+
+```bash
+curl -X POST http://localhost:8080/echo -d "Hello NullMesh!"
+```
+
+## Expected Behavior
+
+The server should:
+
+1. Receive the POST request.
+2. Parse the request headers.
+3. Read the Content-Length value.
+4. Receive the complete request body.
+5. Return the submitted body.
+
+Expected response:
+
+```text
+Hello NullMesh!
+```
+
+## Actual Observations
+
+**Status: Pending local verification.**
+
+## Conclusion
+
+This experiment demonstrates how an HTTP server receives and processes submitted data.
+
+---
+
+# Experiment 14: HTTP Request Header Parsing
+
+## Objective
+
+Understand how an HTTP server extracts information from request headers.
+
+## Example Request
+
+```http
+GET /hello HTTP/1.1
+Host: localhost:8080
+User-Agent: NullMesh-Test
+Connection: close
+```
+
+## Procedure
+
+1. Send an HTTP request.
+2. Receive the request in NullMesh.
+3. Identify the end of the request headers.
+4. Extract individual header names and values.
+5. Observe the parsed headers in the server logs.
+
+## Expected Behavior
+
+The server should identify:
+
+```text
+Method: GET
+Path: /hello
+Version: HTTP/1.1
+Host: localhost:8080
+User-Agent: NullMesh-Test
+```
+
+## Actual Observations
+
+**Status: Pending local verification.**
+
+## Conclusion
+
+This experiment demonstrates how raw TCP data is interpreted as structured HTTP request information.
+
+---
+
+# Experiment 15: HTTP Request Body Handling
+
+## Objective
+
+Understand how Content-Length helps the server determine the size of an HTTP request body.
+
+## Example Request
+
+```http
+POST /echo HTTP/1.1
+Host: localhost:8080
+Content-Length: 5
+
+Hello
+```
+
+## Procedure
+
+1. Send a POST request containing a body.
+2. Receive the request headers.
+3. Extract Content-Length.
+4. Receive the body bytes.
+5. Verify that the complete body has been received.
+
+## Expected Behavior
+
+The server should receive exactly five body bytes:
+
+```text
+Hello
+```
+
+## Actual Observations
+
+**Status: Pending local verification.**
+
+## Conclusion
+
+This experiment demonstrates how an HTTP server separates headers from the request body and uses Content-Length to determine how much body data to receive.
+
+---
+
+# Experiment 16: HTTP Status Code Handling
+
+## Objective
+
+Understand how HTTP status codes communicate the result of a request.
+
+## Test Cases
+
+| Request | Expected Status |
+|---|---|
+| GET `/` | 200 OK |
+| GET `/hello` | 200 OK |
+| GET `/unknown` | 404 Not Found |
+| Unsupported method | 405 Method Not Allowed |
+| POST `/submit` | 201 Created |
+
+## Procedure
+
+1. Start the server.
+2. Send each test request.
+3. Observe the returned HTTP status.
+4. Compare the actual result with the expected result.
+
+## Actual Observations
+
+**Status: Pending local verification.**
+
+## Conclusion
+
+This experiment demonstrates how HTTP status codes communicate request-processing results to clients.
+
+---
+
+# Experiment 17: Handling Multiple Sequential HTTP Clients
+
+## Objective
+
+Verify that the HTTP server continues running and can handle multiple clients one after another.
+
+## Procedure
+
+1. Start the server.
+2. Send a GET request from the first client.
+3. Close the first connection.
+4. Send a request from a second client.
+5. Repeat with additional clients.
+6. Observe whether the server continues accepting connections.
+
+## Expected Behavior
+
+- The first client receives its response.
+- The first connection is closed.
+- The server accepts the next client.
+- The process continues without restarting the server.
+
+**Important:** Sequential handling means clients are processed one after another, not simultaneously.
+
+## Actual Observations
+
+**Status: Pending local verification.**
+
+## Conclusion
+
+This experiment verifies persistent server operation and sequential client handling.
+
+---
+
+# Experiment 18: Unknown Route Handling
+
+## Objective
+
+Understand how the server responds when a requested route does not exist.
+
+## Test Request
+
+```text
+GET /unknown
+```
+
+## Procedure
+
+1. Start the server.
+2. Request an unknown URL.
+3. Observe the returned status code and response.
+
+## Expected Behavior
+
+```text
+404 Not Found
+```
+
+## Actual Observations
+
+**Status: Pending local verification.**
+
+## Conclusion
+
+This experiment demonstrates basic HTTP routing and error responses.
+
+---
+
+# Experiment 19: Malformed and Oversized Requests
+
+## Objective
+
+Test how the server handles invalid requests and requests that exceed configured size limits.
+
+## Test Cases
+
+- Invalid request line.
+- Missing required HTTP/1.1 Host header.
+- Malformed headers.
+- Request body exceeding the configured limit.
+- Request headers exceeding the configured limit.
+
+## Expected Behavior
+
+The server should reject invalid or oversized requests with an appropriate HTTP error response instead of processing them as valid requests.
+
+## Actual Observations
+
+**Status: Pending local verification.**
+
+## Conclusion
+
+This experiment evaluates basic HTTP input validation and request-size protection.
+
+---
+
+# Stage 2 Experiment Summary
+
+| Experiment | Area | Status |
+|---|---|---|
+| 11 | Browser communication | Pending verification |
+| 12 | GET request handling | Pending verification |
+| 13 | POST request handling | Pending verification |
+| 14 | Header parsing | Pending verification |
+| 15 | Request body handling | Pending verification |
+| 16 | HTTP status codes | Pending verification |
+| 17 | Sequential clients | Pending verification |
+| 18 | Unknown route handling | Pending verification |
+| 19 | Malformed and oversized requests | Pending verification |
+
+**Note:** These are planned verification records. Update each result only after performing the corresponding experiment.
+
 ## 2. Client Terminal
 
 The Python client successfully connected to NullMesh, sent a message, and received the server response.
