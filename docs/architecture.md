@@ -304,3 +304,353 @@ The implementation has been compiled and tested in GitHub Codespaces on Linux us
 The architecture is intentionally kept simple so the underlying TCP communication process is easy to understand.
 
 Future improvements include multiple-client handling, reliable data transmission, and HTTP request handling.
+
+## 10. Current TCP Server Architecture
+
+The TCP server is the foundation of NullMesh.
+
+It uses operating-system socket APIs to establish connections and exchange data with clients.
+
+The server remains active and handles multiple clients sequentially.
+
+**Current flow:**
+
+```text
+Initialize Networking
+        |
+        v
+    Create Socket
+        |
+        v
+       bind()
+        |
+        v
+      listen()
+        |
+        v
+  Accept Client Loop
+        |
+        v
+      accept()
+        |
+        v
+ Receive Client Data
+        |
+        v
+  Process Client Data
+        |
+        v
+    Send Response
+        |
+        v
+  Close Client Socket
+        |
+        +------> Accept Next Client
+```
+
+The listening socket remains open while the server is running.
+
+## 11. Introduction to HTTP
+
+### What is HTTP?
+
+HTTP stands for Hypertext Transfer Protocol.
+
+It defines how a client and server exchange requests and responses.
+
+For example, when a browser opens a webpage:
+
+1. The browser sends an HTTP request.
+2. The server receives the request.
+3. The server processes it.
+4. The server sends an HTTP response.
+5. The browser displays the response.
+
+**Important distinction:**
+
+- TCP provides the communication channel.
+- HTTP defines the structure and meaning of the messages exchanged through that channel.
+
+NullMesh uses HTTP/1.0 and HTTP/1.1 over TCP.
+
+## 12. TCP vs HTTP
+
+| TCP | HTTP |
+|---|---|
+| Transport-layer protocol. | Application-layer protocol. |
+| Transfers a stream of bytes. | Defines requests and responses. |
+| Manages reliable data delivery. | Defines methods, paths, headers and status codes. |
+| Does not understand GET or POST. | Uses methods such as GET and POST. |
+| Does not define webpage content. | Can carry HTML, text, JSON and other content. |
+
+**Example:**
+
+TCP delivers bytes to NullMesh.
+
+The HTTP parser interprets those bytes as a request such as `GET /hello`.
+
+## 13. HTTP Request Structure
+
+An HTTP request generally contains:
+
+1. Request line.
+2. Headers.
+3. Blank line.
+4. Optional request body.
+
+Example:
+
+```http
+POST /echo HTTP/1.1
+Host: localhost:8080
+Content-Type: text/plain
+Content-Length: 14
+
+Hello NullMesh!
+```
+
+### Request Line
+
+```text
+POST /echo HTTP/1.1
+```
+
+It contains:
+
+- **Method:** What action the client wants to perform.
+- **Path:** Which resource the client wants.
+- **Version:** Which HTTP version is being used.
+
+### Headers
+
+Headers provide additional information about the request.
+
+Examples:
+
+- `Host`: Identifies the requested host.
+- `Content-Type`: Describes the body format.
+- `Content-Length`: Specifies the body size in bytes.
+
+### Blank Line
+
+The blank line separates the headers from the request body.
+
+HTTP/1.x uses `\r\n` for line endings and `\r\n\r\n` to mark the end of the headers.
+
+### Request Body
+
+The body contains optional data sent by the client.
+
+For example, a POST request can send form data or text.
+
+## 14. HTTP Response Structure
+
+An HTTP response generally contains:
+
+1. Status line.
+2. Response headers.
+3. Blank line.
+4. Optional response body.
+
+Example:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: text/plain
+Content-Length: 17
+Connection: close
+
+Hello from NullMesh!
+```
+
+### Status Line
+
+```text
+HTTP/1.1 200 OK
+```
+
+It contains the HTTP version, status code and status description.
+
+### Response Headers
+
+Headers provide information about the response.
+
+Examples:
+
+- `Content-Type`: Describes the response body.
+- `Content-Length`: Specifies the response body size.
+- `Connection`: Describes the connection handling preference.
+
+### Response Body
+
+The body contains the actual response content, such as HTML or plain text.
+
+## 15. HTTP Methods
+
+HTTP methods describe the action requested by a client.
+
+| Method | Purpose |
+|---|---|
+| GET | Retrieve a resource. |
+| POST | Submit data to the server. |
+
+NullMesh currently supports GET and POST.
+
+## 16. HTTP Status Codes
+
+Status codes tell the client what happened while processing its request.
+
+| Code | Meaning |
+|---|---|
+| 200 | OK |
+| 201 | Created |
+| 204 | No Content |
+| 400 | Bad Request |
+| 404 | Not Found |
+| 405 | Method Not Allowed |
+| 413 | Content Too Large |
+| 431 | Request Header Fields Too Large |
+| 500 | Internal Server Error |
+| 501 | Not Implemented |
+| 505 | HTTP Version Not Supported |
+
+## 17. HTTP Request Parsing
+
+### Why do we need request parsing?
+
+TCP provides bytes, but the server needs to understand what the client is requesting.
+
+The HTTP parser converts the received bytes into meaningful request information.
+
+For example:
+
+```text
+POST /echo HTTP/1.1
+```
+
+Can be interpreted as:
+
+```text
+Method: POST
+Path:   /echo
+Version: HTTP/1.1
+```
+
+The parser also extracts headers and the request body.
+
+### Important parsing considerations
+
+- A request may arrive across multiple `recv()` calls.
+- The server must identify the end of the headers.
+- The server must determine the request body size.
+- The server must handle incomplete and malformed requests.
+- The server must enforce request-size limits.
+
+## 18. Content-Length
+
+`Content-Length` specifies the number of bytes in an HTTP request body.
+
+Example:
+
+```http
+POST /echo HTTP/1.1
+Host: localhost:8080
+Content-Length: 5
+
+Hello
+```
+
+The server uses this value to determine how many body bytes it needs to receive.
+
+**Current NullMesh implementation:** Request bodies are handled using `Content-Length`. Chunked transfer encoding is not supported.
+
+## 19. NullMesh HTTP Architecture
+
+The HTTP layer is built on top of the existing TCP socket infrastructure.
+
+```text
+              HTTP CLIENT
+                   |
+                   v
+             TCP CONNECTION
+                   |
+                   v
+          TCP SOCKET LAYER
+                   |
+                   v
+         HTTP REQUEST RECEIVER
+                   |
+                   v
+           HTTP REQUEST PARSER
+                   |
+                   v
+          REQUEST HANDLER / ROUTER
+                   |
+                   v
+         HTTP RESPONSE GENERATOR
+                   |
+                   v
+             SEND RESPONSE
+                   |
+                   v
+                CLIENT
+```
+
+### Component Responsibilities
+
+| Component | Responsibility |
+|---|---|
+| TCP Socket Layer | Creates connections and transfers bytes. |
+| HTTP Request Receiver | Receives the complete HTTP request. |
+| HTTP Request Parser | Extracts method, path, version, headers and body. |
+| Request Handler / Router | Decides what to do based on the request. |
+| HTTP Response Generator | Creates the HTTP status line, headers and body. |
+| Response Sender | Sends the response to the client. |
+
+## 20. Current HTTP Routes
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/` | Displays the homepage. |
+| GET | `/hello` | Returns a hello message. |
+| POST | `/echo` | Returns the submitted request body. |
+| POST | `/submit` | Accepts submitted data and returns 201 Created. |
+
+Unknown routes return `404 Not Found`.
+
+## 21. Current Implementation Scope
+
+The current HTTP server supports:
+
+- HTTP/1.0 and HTTP/1.1 request parsing.
+- GET and POST.
+- Request-line and header parsing.
+- Request bodies using Content-Length.
+- HTTP response generation.
+- HTTP status codes.
+- Basic malformed and oversized request handling.
+- Multiple sequential client connections.
+
+Current limitations:
+
+- One HTTP request is handled per connection.
+- Connections are closed after the response.
+- Clients are handled sequentially.
+- Chunked transfer encoding is not supported.
+- HTTPS/TLS is not implemented.
+- Concurrent client handling is planned for Stage 3.
+
+## 22. Future Architecture
+
+The next development stage will focus on improving the server's ability to handle multiple clients efficiently.
+
+Planned areas include:
+
+- Concurrent client handling.
+- Multithreading or event-driven architecture.
+- Non-blocking sockets.
+- Connection management.
+- Thread safety.
+- Performance and stress testing.
+
+The architecture will evolve as these features are implemented.
