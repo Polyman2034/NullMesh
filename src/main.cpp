@@ -103,85 +103,36 @@ int main()
 
     std::cout << "Server is listening on port 8080!\n";
 
-    sockaddr_in clientAddress{};
+   
+    while (true)
+    {
+        // Step 1: Prepare client address information
+        sockaddr_in clientAddress{};
 
 #ifdef _WIN32
-    int clientAddressSize = sizeof(clientAddress);
+        int clientAddressSize = sizeof(clientAddress);
 #else
-    socklen_t clientAddressSize = sizeof(clientAddress);
+        socklen_t clientAddressSize = sizeof(clientAddress);
 #endif
 
-    Socket clientSocket = accept(
-        serverSocket,
-        (sockaddr*)&clientAddress,
-        &clientAddressSize
-    );
-
-    if (clientSocket == INVALID_SOCKET_VALUE)
-    {
-        std::cout << "Accept failed: " << getSocketError() << '\n';
-        closeSocket(serverSocket);
-#ifdef _WIN32
-        WSACleanup();
-#endif
-        return 1;
-    }
-
-    std::cout << "Client connected successfully!\n";
-
-    char buffer[1024];
-
-    auto bytesReceived = recv(
-        clientSocket,
-        buffer,
-        sizeof(buffer) - 1,
-        0
-    );
-
-    if (bytesReceived > 0)
-    {
-        buffer[bytesReceived] = '\0';
-
-        std::cout << "Client says: " << buffer << '\n';
-
-        const char* response = "Message received by NullMesh!\n";
-
-#ifdef _WIN32
-        int bytesSent = send(
-            clientSocket, response,
-            static_cast<int>(strlen(response)), 0
+        // Step 2: Wait for a client connection
+        Socket clientSocket = accept(
+            serverSocket,
+            (sockaddr*)&clientAddress,
+            &clientAddressSize
         );
-#else
-        auto bytesSent = send(
-            clientSocket, response,
-            strlen(response), MSG_NOSIGNAL
-        );
-#endif
 
-        if (bytesSent == SOCKET_ERROR_VALUE)
+        if (clientSocket == INVALID_SOCKET_VALUE)
         {
-            std::cout << "Send failed: " << getSocketError() << '\n';
+            std::cout << "Accept failed: "
+                      << getSocketError() << '\n';
+            continue;
         }
-        else
-        {
-            std::cout << "Response sent to client!\n";
-        }
-    }
-    else if (bytesReceived == 0)
-    {
-        std::cout << "Client disconnected.\n";
-    }
-    else
-    {
-        std::cout << "Receive failed: " << getSocketError() << '\n';
-    }
 
-    closeSocket(clientSocket);
-    closeSocket(serverSocket);
+        std::cout << "Client connected successfully!\n";
 
-#ifdef _WIN32
-    WSACleanup();
-#endif
+        // Step 3: Close this client for now
+        closeSocket(clientSocket);
 
-    return 0;
-}
+        std::cout << "Client connection closed.\n";
+    }
