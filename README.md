@@ -1,125 +1,183 @@
 # NullMesh
 
-A from-scratch C++ TCP and HTTP server built to explore networking, systems programming, and the foundations of web servers.
+**A from-scratch TCP and HTTP server built in C++ to explore network programming, systems engineering, and how web servers work internally.**
 
-## About
+NullMesh focuses on implementing networking fundamentals using operating-system socket APIs instead of relying on high-level networking frameworks.
 
-NullMesh is a systems programming project developed from scratch in C++ to understand how network servers work at a lower level.
+## Project Overview
 
-Instead of relying on high-level networking frameworks, the project focuses on implementing core networking concepts using operating-system socket APIs.
+**Language:** C++17  
+**Build System:** CMake  
+**Networking:** TCP / HTTP  
+**Platforms:** Windows and Linux  
+**Default Port:** `8080`
 
-The development follows a practical learning approach:
+The goal is to understand how servers work internally by building each layer from the ground up.
 
-**Understand → Design → Implement → Test → Improve**
-
-## Current Stage
-
-### Stage 1 — TCP Server
-
-The basic TCP server has been implemented using C++17 and CMake.
-
-**Implemented features:**
-
-- TCP socket creation
-- Binding to an IP address and port
-- Listening for incoming connections
-- Accepting a client connection
-- Receiving data from a client
-- Sending a response back to the client
-- Socket cleanup and resource management
-- Cross-platform socket handling for Windows and Linux
-
-**Networking APIs used:**
-
-| Function | Purpose |
-|---|---|
-| `socket()` | Creates a socket |
-| `bind()` | Assigns an address and port |
-| `listen()` | Waits for incoming connections |
-| `accept()` | Accepts a client connection |
-| `recv()` | Receives client data |
-| `send()` | Sends data to the client |
-
-**Current configuration:**
-
-- Language: C++17
-- Build system: CMake
-- Protocol: TCP
-- Port: `8080`
-- Tested environment: GitHub Codespaces (Linux)
-- Client testing: Python socket client
-
-**Current limitation:** The server handles one client connection and one receive/send operation before shutting down. Multiple-client handling and reliable data transmission are planned improvements.
-
-## Planned Stages
+## Development Progress
 
 ### Stage 1 — TCP Server
-Build and strengthen the foundational TCP server.
+
+**Status: Implemented**
+
+Built the foundational TCP server using operating-system socket APIs.
+
+**Features:**
+- TCP socket creation and configuration.
+- Binding and listening on a port.
+- Accepting client connections.
+- Receiving and sending data.
+- Persistent server operation.
+- Multiple messages from a client.
+- Multiple sequential client connections.
+- Graceful client disconnection.
+- Basic error handling and message-size protection.
+- Graceful shutdown using Ctrl+C.
+- Cross-platform socket handling for Windows and Linux.
 
 ### Stage 2 — HTTP Server
-Implement HTTP request parsing, response generation, and HTTP handling on top of TCP.
+
+**Status: Implemented**
+
+Built an HTTP server on top of the TCP socket infrastructure.
+
+**Features:**
+- HTTP request parsing.
+- HTTP request-line and header parsing.
+- GET and POST method support.
+- Request body handling using `Content-Length`.
+- HTTP response generation.
+- HTTP status codes and response headers.
+- Handling malformed and oversized requests.
+- Multiple sequential client connections.
+- Basic URL path handling.
+
+**Available Routes:**
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | Displays the homepage. |
+| GET | `/hello` | Returns a hello message. |
+| POST | `/echo` | Returns the submitted request body. |
+| POST | `/submit` | Accepts submitted data and returns `201 Created`. |
+
+**Supported HTTP Versions:** HTTP/1.0 and HTTP/1.1.
+
+## Planned Development
 
 ### Stage 3 — Advanced HTTP Server
-Explore concurrency, performance, connection management, and advanced server architecture.
 
-## Building and Running
+**Status: Planned**
+
+Improve the server's architecture and ability to handle multiple clients efficiently.
+
+**Planned features:**
+- Concurrent client handling.
+- Multithreading and/or event-driven architecture.
+- Non-blocking socket operations.
+- Connection management.
+- Thread safety and shared resource management.
+- Performance and stress testing.
+
+## Getting Started
 
 ### Requirements
 
-- C++17 compatible compiler
-- CMake 3.20 or newer
-- Git
+- C++17 compatible compiler.
+- CMake 3.20 or newer.
+- Git.
 
-### Build
-
-Clone the repository:
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Polyman2034/NullMesh.git
 cd NullMesh
 ```
 
-Configure the project:
+### 2. Configure the Project
 
 ```bash
 cmake -S . -B build
 ```
 
-Compile:
+### 3. Build
 
 ```bash
 cmake --build build
 ```
 
-### Run
+### 4. Run the Server
 
-On Linux:
-
-```bash
-./build/NullMesh
-```
-
-On Windows with a Visual Studio CMake build:
+**Windows:**
 
 ```powershell
 .\build\Debug\NullMesh.exe
 ```
 
-### Test with a Python Client
-
-Start the server first. In another terminal, run:
+**Linux:**
 
 ```bash
-python3 -c 'import socket; s=socket.create_connection(("127.0.0.1", 8080)); s.sendall(b"Hello NullMesh!"); print(s.recv(1024).decode()); s.close()'
+./build/NullMesh
+```
+
+The server listens on port `8080`.
+
+## Testing
+
+Once the server is running, use a browser or terminal to test the HTTP endpoints.
+
+### GET Requests
+
+Open these URLs in your browser:
+
+```text
+http://localhost:8080/
+http://localhost:8080/hello
+http://localhost:8080/unknown
+```
+
+The unknown route should return `404 Not Found`.
+
+### POST Requests
+
+**Test the `/echo` endpoint:**
+
+```bash
+curl -X POST http://localhost:8080/echo -d "Hello NullMesh!"
 ```
 
 Expected response:
 
 ```text
-Message received by NullMesh!
+Hello NullMesh!
 ```
 
-The server prints the received client message in its terminal.
+**Test the `/submit` endpoint:**
+
+```bash
+curl -X POST http://localhost:8080/submit -d "Name=NullMesh&Type=HTTP"
+```
+
+Expected status:
+
+```text
+201 Created
+```
+
+## Current Limitations
+
+NullMesh is an educational systems programming project, not a production-ready web server.
+
+Current limitations include:
+
+- One HTTP request is handled per connection.
+- Connections are closed after the response.
+- Clients are handled sequentially, not concurrently.
+- HTTP request bodies use `Content-Length`; chunked transfer encoding is not supported.
+- HTTPS/TLS is not implemented.
+- No authentication or persistent application storage.
+
+These areas provide opportunities for future development.
 
 ## Project Structure
 
@@ -139,22 +197,26 @@ NullMesh/
 └── LICENSE
 ```
 
-## Learning Philosophy
+## Engineering Objectives
 
-> WHY → HOW → CODE
+Through this project, I aim to:
 
-Understand the problem first, explore how the underlying system solves it, and then implement it from scratch.
+- Understand TCP communication and socket programming.
+- Learn how HTTP works internally.
+- Implement request parsing and response generation.
+- Understand client connection management.
+- Explore concurrency and server architecture.
+- Develop cross-platform systems programming skills.
+- Measure and improve server reliability and performance.
 
-## Project Goals
+## Learning Approach
 
-- Understand networking at the socket level.
-- Learn how TCP and HTTP servers work internally.
-- Develop practical systems programming skills in C++.
-- Explore cross-platform networking.
-- Build a server without depending on high-level frameworks.
+**WHY → HOW → CODE**
+
+Understand the problem, study how the underlying system solves it, and implement the solution from scratch.
 
 ---
 
 <p align="center">
-  <i>Learn. Build. Experiment. Improve.</i> 🚀
+  <strong>Learn. Build. Experiment. Improve.</strong> 🚀
 </p>
